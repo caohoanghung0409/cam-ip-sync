@@ -244,16 +244,6 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
   bool _isLoading = false;
   String _filterMember = "ALL";
 
-  static final Map<String, String> holidaysMap = {
-    "1-1": "Tết Dương Lịch",
-    "30-4": "Giải Phóng Miền Nam",
-    "1-5": "Quốc Tế Lao Động",
-    "1-9": "Nghỉ Lễ Quốc Khánh",
-    "2-9": "Quốc Khánh 2/9",
-    "3-9": "Nghỉ Lễ Quốc Khánh",
-    "24-11": "Ngày Lễ 24/11",
-  };
-
   @override
   void initState() {
     super.initState();
@@ -275,10 +265,10 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
   }
 
   // Avatar requests use the web deployment. Shift operations keep their existing API.
-  static final Uri _avatarEndpoint = Uri.https(
+  static final Uri _webAppEndpoint = Uri.https(
     'script.google.com',
     '/macros/s/AKfycbznMC5gD2Rk3N8iNKJUryq31lFOU_dN23uysgULdPt-lzEbPbZYI3gM5TXPnO2dcqXL/exec',
-    {'action': 'get_avatars'},
+
   );
 
   Map<String, Uint8List> _avatarImages = {};
@@ -286,8 +276,8 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
 
   Future<void> _fetchMemberAvatars() async {
     try {
-      final uri = _avatarEndpoint.replace(queryParameters: {
-        ..._avatarEndpoint.queryParameters,
+      final uri = _webAppEndpoint.replace(queryParameters: {
+        'action': 'get_avatars',
         'refresh': DateTime.now().millisecondsSinceEpoch.toString(),
       });
       final response = await http.get(uri).timeout(const Duration(seconds: 12));
@@ -365,26 +355,20 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
   }
 
   Future<void> _fetchGoogleSheetHolidays() async {
-    final String url = "https://docs.google.com/spreadsheets/d/$sheetId/gviz/tq?tqx=out:csv";
     try {
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        final lines = const LineSplitter().convert(res.body);
-        Map<String, String> parsed = {};
-        for (int i = 1; i < lines.length; i++) {
-          final row = lines[i].replaceAll('"', '').split(',');
-          if (row.isNotEmpty && row[0].trim().isNotEmpty) {
-            String rawDate = row[0].trim();
-            String reason = row.length > 1 && row[1].trim().isNotEmpty ? row[1].trim() : "Nghỉ công ty";
-            String formattedDate = _normalizeDate(rawDate);
-            if (formattedDate.isNotEmpty) {
-              parsed[formattedDate] = reason;
-            }
-          }
-        }
-        customHolidays = parsed;
-      }
-    } catch (_) {}
+      final uri = _webAppEndpoint.replace(queryParameters: {
+        'action': 'get_holidays',
+        'refresh': DateTime.now().millisecondsSinceEpoch.toString(),
+      });
+      final response = await http.get(uri).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) return;
+
+      final result = jsonDecode(response.body);
+      if (result is! Map || result['status'] != 'success' || result['holidays'] is! Map) return;
+      customHolidays = Map<String, String>.from(result['holidays'] as Map);
+    } catch (_) {
+      // Retain the last successfully loaded calendar if the request fails.
+    }
   }
 
   static String _matchMemberName(String input) {
@@ -496,25 +480,15 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
   }
 
   static String? checkHoliday(DateTime date) {
-    String dateKey = "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
-    if (customHolidays.containsKey(dateKey)) {
-      return customHolidays[dateKey];
-    }
-    String key = "${date.day}-${date.month}";
-    if (holidaysMap.containsKey(key)) {
-      return holidaysMap[key];
-    }
-    LunarDate lunar = LunarDate.fromSolar(date.day, date.month, date.year);
-    if (lunar.month == 12 && (lunar.day == 29 || lunar.day == 30)) {
-      return "Nghỉ Tết Nguyên Đán";
-    }
-    if (lunar.month == 1 && (lunar.day >= 1 && lunar.day <= 5)) {
-      return "Tết Nguyên Đán (Mùng ${lunar.day})";
-    }
-    if (lunar.month == 3 && lunar.day == 10) {
-      return "Giỗ Tổ Hùng Vương (10/3 ÂL)";
-    }
-    return null;
+    final dateKey = "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+    final exact = customHolidays[dateKey];
+    if (exact != null) return exact;
+
+    final solar = customHolidays["solar:${date.day}-${date.month}"];
+    if (solar != null) return solar;
+
+    final lunar = LunarDate.fromSolar(date.day, date.month, date.year);
+    return customHolidays["lunar:${lunar.day}-${lunar.month}"];
   }
 
   DateTime _getThisSaturday(DateTime now) {
