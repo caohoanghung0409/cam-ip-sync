@@ -149,11 +149,11 @@ class NoiDayApp extends StatelessWidget {
       title: 'NỔI DẬY',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0F766E), // Emerald sắc sảo
-          primary: const Color(0xFF0F766E),
-          surface: const Color(0xFFF8FAFC),
+          seedColor: const Color(0xFF146151),
+          primary: const Color(0xFF146151),
+          surface: const Color(0xFFF9FCFA),
         ),
-        scaffoldBackgroundColor: const Color(0xFFF1F5F9), // Nền xám băng Slate dịu mắt
+        scaffoldBackgroundColor: const Color(0xFFEBF4F0),
         useMaterial3: true,
       ),
       home: const MainDutyScreen(),
@@ -1045,16 +1045,16 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: const Color(0xFF064E3B), // Rừng thông Emerald đậm sâu thẳm
-        leading: const Padding(
-          padding: EdgeInsets.all(12.0),
-          child: Icon(Icons.shield_rounded, color: Color(0xFFFBBF24), size: 24),
-        ),
+        scrolledUnderElevation: 0,
+        backgroundColor: const Color(0xFF12463B),
+        foregroundColor: Colors.white,
+        toolbarHeight: 62,
+        leading: const Icon(Icons.calendar_today_rounded, size: 22),
+        titleSpacing: 0,
         title: const Text(
-          "NỔI DẬY • LỊCH TRỰC",
-          style: TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 17, letterSpacing: 0.8),
+          "NỔI DẬY",
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
-        centerTitle: true,
         actions: [
           IconButton(
             tooltip: "Đổi mật mã cá nhân",
@@ -1081,13 +1081,13 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
                 gradient: LinearGradient(
                   colors: currentDuty.isHoliday
                       ? [const Color(0xFFB91C1C), const Color(0xFF7F1D1D)] // Ruby hoàng gia
-                      : [const Color(0xFF047857), const Color(0xFF064E3B)], // Emerald sang trọng
+                      : [const Color(0xFF146151), const Color(0xFF12463B)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: (currentDuty.isHoliday ? const Color(0xFFB91C1C) : const Color(0xFF047857)).withOpacity(0.35),
+                    color: (currentDuty.isHoliday ? const Color(0xFFB91C1C) : const Color(0xFF047857)).withOpacity(0.20),
                     blurRadius: 18,
                     offset: const Offset(0, 8),
                   ),
@@ -1617,7 +1617,7 @@ class _YearRangeMemberDetailScreenState extends State<YearRangeMemberDetailScree
               decoration: BoxDecoration(
                 gradient: const LinearGradient(colors: [Color(0xFF047857), Color(0xFF064E3B)], begin: Alignment.topLeft, end: Alignment.bottomRight),
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [BoxShadow(color: const Color(0xFF047857).withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 4))],
+                boxShadow: [BoxShadow(color: const Color(0xFF047857).withOpacity(0.20), blurRadius: 12, offset: const Offset(0, 4))],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

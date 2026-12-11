@@ -5,208 +5,194 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cài đặt App NỔI DẬY</title>
   <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #15332e;
+      background: #ebf4f0;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
-      color: #ffffff;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      padding: 24px 16px;
+      background: radial-gradient(ellipse at top, #d8eee4, transparent 70%);
+    }
+
+    .card {
+      display: grid;
+      gap: 24px;
+      width: min(100%, 460px);
+      padding: clamp(20px, 6vw, 36px);
+      background: #fff;
+      border: 1px solid #cedfd8;
+      border-radius: 26px;
+      box-shadow: 0 20px 60px #143c3014;
+    }
+
+    header { text-align: center; }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 16px;
+      color: #fff;
+      background: #12463b;
+      border-radius: 22px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: .08em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 8vw, 48px);
+      letter-spacing: -.04em;
+      line-height: 1.1;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      color: #48645c;
+    }
+
+    .install-links {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 16px;
-      box-sizing: border-box;
-      text-align: center;
+      gap: 10px;
     }
-    .card {
-      background: #1e293b;
-      padding: 30px 20px;
-      border-radius: 24px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-      max-width: 360px;
-      width: 100%;
-      box-sizing: border-box;
-      border: 1px solid rgba(255,215,0,0.25);
-    }
-    .logo {
-      width: 84px;
-      height: 84px;
-      background: #8b0000;
-      border-radius: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 14px;
-      border: 2px solid #ffd700;
-      box-shadow: 0 4px 15px rgba(255,215,0,0.3);
-    }
-    .logo-text {
-      color: #ffd700;
-      font-weight: 900;
-      font-size: 22px;
-      letter-spacing: 2px;
-    }
-    h1 {
-      margin: 0 0 4px;
-      font-size: 22px;
-      font-weight: 800;
-      color: #f8fafc;
-    }
-    p {
-      color: #94a3b8;
-      font-size: 13px;
-      margin: 0 0 20px;
-    }
+
     .btn {
       display: flex;
       align-items: center;
-      justify-content: center;
-      width: 100%;
-      padding: 15px 0;
-      border-radius: 12px;
-      font-size: 15px;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 56px;
+      padding: 12px 16px;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      color: #15332e;
+      background: #edf5f1;
       font-weight: 700;
       text-decoration: none;
-      margin-bottom: 12px;
-      box-sizing: border-box;
-      cursor: pointer;
-      border: none;
-      transition: transform 0.1s;
-    }
-    .btn:active {
-      transform: scale(0.98);
-      opacity: 0.9;
-    }
-    .btn-android {
-      background: #00796b;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(0,121,107,0.4);
-    }
-    .btn-ios {
-      background: #e11d48;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(225,29,72,0.4);
-    }
-    .badge {
-      font-size: 11px;
-      background: rgba(255,255,255,0.2);
-      padding: 2px 8px;
-      border-radius: 20px;
-      margin-left: 8px;
-    }
-    .note {
-      font-size: 12px;
-      color: #94a3b8;
-      margin-top: 16px;
-      line-height: 1.5;
-      text-align: left;
-      background: rgba(255,255,255,0.05);
-      padding: 12px;
-      border-radius: 8px;
     }
 
-    /* Màn hình hướng dẫn phụ khi mở trong Zalo */
+    .btn-preferred {
+      color: #fff;
+      background: #146151;
+      order: -1;
+    }
+
+    .btn:hover { border-color: currentColor; }
+
+    .btn:focus-visible, .guide-close:focus-visible {
+      outline: 3px solid #b56a08;
+      outline-offset: 3px;
+    }
+
+    .badge {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .note {
+      padding-top: 18px;
+      border-top: 1px solid #dbe8e2;
+      color: #39574e;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .note p { margin: 8px 0 0; }
+
     #overlayGuide {
-      display: none;
-      position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0,0,0,0.85);
-      z-index: 9999;
-      color: white;
-      padding: 20px;
-      box-sizing: border-box;
+      width: min(440px, calc(100% - 32px));
+      padding: 24px;
+      border: 1px solid #cedfd8;
+      border-radius: 20px;
+      color: #15332e;
+      background: #fff;
     }
-    .arrow-top {
-      position: absolute;
-      top: 15px;
-      right: 25px;
-      font-size: 40px;
-      animation: bounce 1s infinite alternate;
-    }
-    @keyframes bounce {
-      from { transform: translateY(0); }
-      to { transform: translateY(-10px); }
+
+    #overlayGuide::backdrop { background: #102c24b8; }
+    #overlayGuide h2 { margin: 0; font-size: 20px; }
+    #overlayGuide p { line-height: 1.6; }
+
+    .guide-close {
+      padding: 9px 16px;
+      border: 0;
+      border-radius: 9px;
+      color: #fff;
+      background: #146151;
+      font: inherit;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
 
-  <!-- Khung chỉ dẫn nếu người dùng bấm từ trong Zalo -->
-  <div id="overlayGuide" onclick="document.getElementById('overlayGuide').style.display='none'">
-    <div class="arrow-top">↗️</div>
-    <div style="margin-top: 70px; text-align: right; padding-right: 10px;">
-      <h3 style="color: #ffd700; margin-bottom: 8px;">Nhấn vào đây để tiếp tục</h3>
-      <p style="font-size: 14px; line-height: 1.6;">
-        Bấm dấu <b>3 chấm (...)</b> ở góc trên bên phải<br>
-        Chọn <b>"Mở bằng trình duyệt"</b> (Chrome / Safari) để cài đặt nhé!
-      </p>
-      <div style="font-size: 12px; color: #94a3b8; margin-top: 12px;">(Chạm màn hình để đóng)</div>
+  <dialog id="overlayGuide" aria-labelledby="guideTitle">
+    <h2 id="guideTitle">Mở bằng trình duyệt</h2>
+    <p>Bấm dấu <b>⋯</b> ở góc trên bên phải, rồi chọn <b>Mở bằng trình duyệt</b> để tiếp tục cài đặt.</p>
+    <form method="dialog">
+      <button class="guide-close">Đóng</button>
+    </form>
+  </dialog>
+
+  <main class="card">
+    <header>
+      <div class="logo">TSMH</div>
+      <h1>NỔI DẬY</h1>
+      <p>Lịch trực thứ Bảy · 2026–2050</p>
+    </header>
+
+    <div class="install-links">
+      <a href="https://github.com/caohoanghung0409/cam-ip-sync/releases/latest/download/Noi-Day-App.apk"
+         class="btn" id="btnAndroid">
+        <span>Tải APK cho Android</span>
+        <span class="badge">APK</span>
+      </a>
+      <a href="https://ioair.link/qvc8uf" class="btn" id="btnIos">
+        <span>Cài đặt trên iPhone</span>
+        <span class="badge">iOS</span>
+      </a>
     </div>
-  </div>
 
-  <div class="card">
-    <div class="logo">
-      <span class="logo-text">TSMH</span>
-    </div>
-    <h1>NỔI DẬY</h1>
-    <p>Lịch trực thứ Bảy (2026 - 2050)</p>
-
-    <!-- Nút Android -->
-    <a href="https://github.com/caohoanghung0409/cam-ip-sync/releases/latest/download/Noi-Day-App.apk" 
-       class="btn btn-android" 
-       id="btnAndroid" 
-       onclick="handleAndroidTap(event)">
-      <span>Cài đặt cho Android</span>
-      <span class="badge">.APK</span>
-    </a>
-
-    <!-- Nút iOS: Trỏ trực tiếp link InstallOnAir để Safari mở chuẩn xác -->
-    <a href="https://ioair.link/qvc8uf" 
-       class="btn btn-ios" 
-       id="btnIos" 
-       onclick="handleIosTap(event)">
-      <span>Cài đặt cho iOS</span>
-      <span class="badge">iPhone</span>
-    </a>
-
-    <div class="note">
-      💡 <b>Lưu ý:</b><br>
-      • <b>Android:</b> Chọn <i>"Vẫn tải xuống"</i> khi trình duyệt cảnh báo tệp APK.<br>
-      • <b>iOS (iPhone):</b> Bắt buộc mở link bằng <b>Safari</b>. Bấm Cài đặt, sau đó vào <i>Cài đặt > Cài đặt chung > Quản lý VPN & Thiết bị</i> chọn <i>Tin cậy</i>.
-    </div>
-  </div>
+    <section class="note" aria-label="Hướng dẫn cài đặt">
+      <strong>Hướng dẫn cài đặt</strong>
+      <p><b>Android</b> · Tải APK, sau đó mở tệp đã tải để cài đặt.</p>
+      <p><b>iPhone</b> · Mở trang bằng Safari. Sau khi cài, chọn <b>Tin cậy</b> trong Cài đặt → Cài đặt chung → Quản lý VPN &amp; Thiết bị.</p>
+    </section>
+  </main>
 
   <script>
-    const ua = navigator.userAgent || navigator.vendor || window.opera;
-    const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
-    const isZalo = ua.indexOf("Zalo") > -1 || ua.indexOf("FBAN") > -1 || ua.indexOf("FBAV") > -1;
+    const userAgent = navigator.userAgent;
+    const isIOS = /iPad|iPhone|iPod/i.test(userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isInAppBrowser = /Zalo|FBAN|FBAV/i.test(userAgent);
+    const androidLink = document.getElementById('btnAndroid');
+    const iosLink = document.getElementById('btnIos');
+    const guide = document.getElementById('overlayGuide');
 
-    // Tự đưa nút phù hợp lên đầu
-    const btnAndroid = document.getElementById('btnAndroid');
-    const btnIos = document.getElementById('btnIos');
-    if (isIOS) {
-      btnIos.style.order = "-1";
-      btnIos.style.border = "2px solid #ffd700";
-    } else {
-      btnAndroid.style.order = "-1";
-      btnAndroid.style.border = "2px solid #ffd700";
+    (isIOS ? iosLink : androidLink).classList.add('btn-preferred');
+    if (isIOS) androidLink.before(iosLink);
+
+    function showGuide(event) {
+      if (!isInAppBrowser || typeof guide.showModal !== 'function') return;
+      event.preventDefault();
+      guide.showModal();
     }
 
-    function handleAndroidTap(e) {
-      if (isZalo && !isIOS) {
-        // Mở trong Zalo thì hiện chỉ dẫn mở Chrome
-        document.getElementById('overlayGuide').style.display = 'block';
-      }
-    }
-
-    function handleIosTap(e) {
-      if (isZalo) {
-        e.preventDefault();
-        // Mở trong Zalo thì chặn và hiện hướng dẫn mở bằng Safari
-        document.getElementById('overlayGuide').style.display = 'block';
-      }
-    }
+    androidLink.addEventListener('click', showGuide);
+    iosLink.addEventListener('click', showGuide);
   </script>
 </body>
 </html>
