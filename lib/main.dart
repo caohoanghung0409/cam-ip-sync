@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -27,6 +28,44 @@ class Member {
     required this.shortName,
     required this.themeColor,
   });
+}
+
+class MemberAvatar extends StatelessWidget {
+  const MemberAvatar({
+    super.key,
+    required this.member,
+    this.bytes,
+    this.url,
+    this.radius = 20,
+  });
+
+  final Member member;
+  final Uint8List? bytes;
+  final String? url;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = CircleAvatar(
+      radius: radius,
+      backgroundColor: Color.alphaBlend(member.themeColor.withOpacity(0.14), Colors.white),
+      foregroundColor: member.themeColor,
+      child: Text(member.shortName[0], style: TextStyle(fontWeight: FontWeight.w900, fontSize: radius * 0.7)),
+    );
+    final data = bytes;
+    final link = url;
+    final diameter = radius * 2;
+    Widget? photo;
+    if (data != null) {
+      photo = Image.memory(data, width: diameter, height: diameter, fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback);
+    } else if (link != null) {
+      photo = Image.network(link, width: diameter, height: diameter, fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback);
+    }
+    if (photo == null) return fallback;
+    return Stack(children: [fallback, ClipOval(child: photo)]);
+  }
 }
 
 class DutyShift {
@@ -228,11 +267,72 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
       _fetchGoogleSheetHolidays(),
       _fetchSwappedShifts(),
       _fetchRemotePasswordsFast(),
+      _fetchMemberAvatars(),
     ]);
     if (mounted) {
       setState(() => _isLoading = false);
     }
   }
+
+  // Avatar requests use the web deployment. Shift operations keep their existing API.
+  static final Uri _avatarEndpoint = Uri.https(
+    'script.google.com',
+    '/macros/s/AKfycbznMC5gD2Rk3N8iNKJUryq31lFOU_dN23uysgULdPt-lzEbPbZYI3gM5TXPnO2dcqXL/exec',
+    {'action': 'get_avatars'},
+  );
+
+  Map<String, Uint8List> _avatarImages = {};
+  Map<String, String> _avatarUrls = {};
+
+  Future<void> _fetchMemberAvatars() async {
+    try {
+      final uri = _avatarEndpoint.replace(queryParameters: {
+        ..._avatarEndpoint.queryParameters,
+        'refresh': DateTime.now().millisecondsSinceEpoch.toString(),
+      });
+      final response = await http.get(uri).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) return;
+
+      final result = jsonDecode(response.body);
+      if (result is! Map || result['status'] != 'success' || result['avatars'] is! Map) return;
+      final avatars = result['avatars'] as Map;
+      final images = <String, Uint8List>{};
+      final urls = <String, String>{};
+      for (final member in baseMembers) {
+        final entry = avatars[member.username];
+        if (entry is! Map) continue;
+        final data = entry['base64'];
+        final link = entry['url'];
+        if (data is String && data.isNotEmpty) {
+          try {
+            images[member.username] = base64Decode(data);
+          } on FormatException {
+            continue;
+          }
+        } else if (link is String) {
+          final uri = Uri.tryParse(link);
+          if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
+            urls[member.username] = link;
+          }
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _avatarImages = images;
+        _avatarUrls = urls;
+      });
+    } catch (_) {
+      // Avatar updates must not interrupt the schedule.
+    }
+  }
+
+  Widget _memberAvatar(Member member, {double radius = 20}) => MemberAvatar(
+    member: member,
+    radius: radius,
+    bytes: _avatarImages[member.username],
+    url: _avatarUrls[member.username],
+  );
 
   Future<void> _fetchRemotePasswordsFast() async {
     final String url = "https://docs.google.com/spreadsheets/d/$sheetId/gviz/tq?tqx=out:csv&sheet=User";
@@ -1041,6 +1141,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
   @override
   Widget build(BuildContext context) {
     final currentDuty = _calculateThisWeekDuty(_currentDate);
+    final currentMemberIndex = baseMembers.indexWhere((member) => member.name == currentDuty.assignedPerson);
     final allUpcoming = _getUpcomingShiftsList(_currentDate, totalWeeks: 104);
 
     final displayedShifts = (_filterMember == "ALL")
@@ -1121,9 +1222,19 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  currentDuty.isHoliday ? "${currentDuty.assignedPerson} (MIỄN TRỰC)" : currentDuty.assignedPerson,
-                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 0.3),
+                Row(
+                  children: [
+                    if (currentMemberIndex >= 0) ...[
+                      _memberAvatar(baseMembers[currentMemberIndex], radius: 21),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Text(
+                        currentDuty.isHoliday ? "${currentDuty.assignedPerson} (MIỄN TRỰC)" : currentDuty.assignedPerson,
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 0.3),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 if (currentDuty.isSwapped)
@@ -1266,6 +1377,8 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
               MaterialPageRoute(
                 builder: (context) => YearRangeMemberDetailScreen(
                   member: m,
+                avatarBytes: _avatarImages[m.username],
+                avatarUrl: _avatarUrls[m.username],
                   members: baseMembers,
                   initialYear: _currentDate.year >= 2026 && _currentDate.year <= 2050 ? _currentDate.year : 2026,
                   onSwapRequested: (d, p) => showTwoWaySwapDialog(context, d, p),
@@ -1283,15 +1396,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
                     color: isHoliday ? const Color(0xFFDC2626) : (swapStatus == "PENDING" ? const Color(0xFFF97316) : m.themeColor),
                   ),
                   const SizedBox(width: 14),
-                  CircleAvatar(
-                    backgroundColor: m.themeColor.withOpacity(0.12),
-                    foregroundColor: m.themeColor,
-                    radius: 20,
-                    child: Text(
-                      m.shortName[0],
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
-                    ),
-                  ),
+                  _memberAvatar(m),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Padding(
@@ -1545,10 +1650,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
                                           ),
                                           for (final member in baseMembers)
                                             ListTile(
-                                              leading: CircleAvatar(
-                                                radius: 7,
-                                                backgroundColor: member.themeColor,
-                                              ),
+                                              leading: _memberAvatar(member, radius: 15),
                                               title: Text(member.name),
                                               selected: _filterMember == member.shortName,
                                               onTap: () => setState(() => _filterMember = member.shortName),
@@ -1631,6 +1733,8 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
 class YearRangeMemberDetailScreen extends StatefulWidget {
   final Member member;
   final List<Member> members;
+  final Uint8List? avatarBytes;
+  final String? avatarUrl;
   final int initialYear;
   final Function(DateTime date, String person) onSwapRequested;
 
@@ -1638,6 +1742,8 @@ class YearRangeMemberDetailScreen extends StatefulWidget {
     super.key,
     required this.member,
     required this.members,
+    this.avatarBytes,
+    this.avatarUrl,
     required this.initialYear,
     required this.onSwapRequested,
   });
@@ -1709,7 +1815,13 @@ class _YearRangeMemberDetailScreenState extends State<YearRangeMemberDetailScree
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5F9),
       appBar: AppBar(
-        title: Text(widget.member.name, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+        title: Row(
+          children: [
+            MemberAvatar(member: widget.member, bytes: widget.avatarBytes, url: widget.avatarUrl, radius: 15),
+            const SizedBox(width: 8),
+            Expanded(child: Text(widget.member.name, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
+          ],
+        ),
         backgroundColor: const Color(0xFF064E3B),
         leading: IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white), onPressed: () => Navigator.pop(context)),
       ),
