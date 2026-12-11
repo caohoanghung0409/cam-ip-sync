@@ -94,7 +94,9 @@ class LunarDate {
   final int month;
   final int year;
 
-  LunarDate(this.day, this.month, this.year);
+  final bool isLeap;
+
+  LunarDate(this.day, this.month, this.year, {this.isLeap = false});
 
   static int _jdFromDate(int dd, int mm, int yy) {
     int a = ((14 - mm) / 12).floor();
@@ -118,13 +120,16 @@ class LunarDate {
     double mpr = 306.0253 + 385.81691806 * k + 0.0107306 * t2 + 0.00001236 * t3;
     double f = 21.2964 + 390.67050646 * k - 0.0016528 * t2 - 0.00000239 * t3;
     double c1 = (0.1734 - 0.000393 * t) * sin(m * dr) + 0.0021 * sin(2 * m * dr);
-    c1 -= 0.4068 * sin(mpr * dr) + 0.0161 * sin(2 * mpr * dr);
+    c1 += -0.4068 * sin(mpr * dr) + 0.0161 * sin(2 * mpr * dr);
     c1 -= 0.0004 * sin(3 * mpr * dr);
     c1 += 0.0104 * sin(2 * f * dr) - 0.0051 * sin((m + mpr) * dr);
-    c1 -= 0.0074 * sin((m - mpr) * dr) + 0.0004 * sin((2 * f + m) * dr);
-    c1 -= 0.0004 * sin((2 * f - m) * dr) - 0.0006 * sin((2 * f + mpr) * dr);
-    c1 += 0.0104 * sin((2 * f - mpr) * dr) + 0.0005 * sin((2 * mpr + m) * dr);
-    return jde + c1;
+    c1 += -0.0074 * sin((m - mpr) * dr) + 0.0004 * sin((2 * f + m) * dr);
+    c1 -= 0.0004 * sin((2 * f - m) * dr) + 0.0006 * sin((2 * f + mpr) * dr);
+    c1 += 0.0010 * sin((2 * f - mpr) * dr) + 0.0005 * sin((2 * mpr + m) * dr);
+    final deltaT = t < -11
+        ? 0.001 + 0.000839 * t + 0.0002261 * t2 - 0.00000845 * t3 - 0.000000081 * t * t3
+        : -0.000278 + 0.000265 * t + 0.000262 * t2;
+      return jde + c1 - deltaT;
   }
 
   static double _sunLongitude(double jdn) {
@@ -144,44 +149,49 @@ class LunarDate {
     return (_sunLongitude(dayNumber - 0.5 - timeZone / 24.0) / (pi / 6.0)).floor();
   }
 
-  static int _getLunarMonth11(int yy, double timeZone) {
-    double off = _jdFromDate(31, 12, yy) - 2415021.076998695;
-    int k = (off / 29.53058868).floor();
-    double nm = _newMoon(k);
-    int sunLong = _getSunLongitude((nm + 0.5 + timeZone / 24.0).floor(), timeZone);
-    if (sunLong >= 9) {
-      nm = _newMoon(k - 1);
-    }
-    return (nm + 0.5 + timeZone / 24.0).floor();
+  // Vietnamese lunar calendar (UTC+7), following Hồ Ngọc Đức's calculation.
+  static const double _synodicMonth = 29.530588853;
+  static const double _newMoonEpoch = 2415021.076998695;
+
+  static int _newMoonDay(int index, double timeZone) {
+    return (_newMoon(index) + 0.5 + timeZone / 24).floor();
   }
 
-  static LunarDate fromSolar(int dd, int mm, int yy, [double timeZone = 7.0]) {
-    int dayNumber = _jdFromDate(dd, mm, yy);
-    int k = ((dayNumber - 2415021.076998695) / 29.53058868).floor();
-    int lastNm = (_newMoon(k) + 0.5 + timeZone / 24.0).floor();
-    if (lastNm > dayNumber) {
-      lastNm = (_newMoon(k - 1) + 0.5 + timeZone / 24.0).floor();
+  static int _getLunarMonth11(int year, double timeZone) {
+    final index = ((_jdFromDate(31, 12, year) - 2415021) / _synodicMonth).floor();
+    final day = _newMoonDay(index, timeZone);
+    return _getSunLongitude(day, timeZone) < 9 ? day : _newMoonDay(index - 1, timeZone);
+  }
+
+  static int _leapMonthOffset(int month11, double timeZone) {
+    final index = ((month11 - _newMoonEpoch) / _synodicMonth).round();
+    var previous = _getSunLongitude(_newMoonDay(index + 1, timeZone), timeZone);
+    for (var offset = 2; offset <= 14; offset++) {
+      final longitude = _getSunLongitude(_newMoonDay(index + offset, timeZone), timeZone);
+      if (longitude == previous) return offset - 1;
+      previous = longitude;
     }
-    int a11 = _getLunarMonth11(yy, timeZone);
-    int b11 = a11;
-    int lunarYear = yy;
-    if (dayNumber < a11) {
-      a11 = _getLunarMonth11(yy - 1, timeZone);
-      lunarYear = yy - 1;
-    } else {
-      b11 = _getLunarMonth11(yy + 1, timeZone);
-      if (dayNumber >= b11) {
-        lunarYear = yy + 1;
-        a11 = b11;
-      }
-    }
-    int lunarDay = dayNumber - lastNm + 1;
-    int diff = ((lastNm - a11) / 29).round();
-    int lunarMonth = diff + 11;
-    if (lunarMonth > 12) {
-      lunarMonth -= 12;
-    }
-    return LunarDate(lunarDay, lunarMonth, lunarYear);
+    return 13;
+  }
+
+  static LunarDate fromSolar(int dd, int mm, int yy, [double timeZone = 7]) {
+    final day = _jdFromDate(dd, mm, yy);
+    final index = ((day - _newMoonEpoch) / _synodicMonth).floor();
+    var monthStart = _newMoonDay(index + 1, timeZone);
+    if (monthStart > day) monthStart = _newMoonDay(index, timeZone);
+
+    final month11 = _getLunarMonth11(yy, timeZone);
+    final beforeMonth11 = monthStart <= month11;
+    final start = beforeMonth11 ? _getLunarMonth11(yy - 1, timeZone) : month11;
+    final end = beforeMonth11 ? month11 : _getLunarMonth11(yy + 1, timeZone);
+    final offset = ((monthStart - start) / 29).floor();
+    final leapOffset = end - start > 365 ? _leapMonthOffset(start, timeZone) : -1;
+    var month = offset + 11;
+    if (leapOffset >= 0 && offset >= leapOffset) month--;
+    if (month > 12) month -= 12;
+    var year = beforeMonth11 ? yy : yy + 1;
+    if (month >= 11 && offset < 4) year--;
+    return LunarDate(day - monthStart + 1, month, year, isLeap: offset == leapOffset);
   }
 }
 
@@ -488,7 +498,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
     if (solar != null) return solar;
 
     final lunar = LunarDate.fromSolar(date.day, date.month, date.year);
-    return customHolidays["lunar:${lunar.day}-${lunar.month}"];
+    return lunar.isLeap ? null : customHolidays["lunar:${lunar.day}-${lunar.month}"];
   }
 
   DateTime _getThisSaturday(DateTime now) {
