@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -149,11 +150,11 @@ class NoiDayApp extends StatelessWidget {
       title: 'NỔI DẬY',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF146151),
-          primary: const Color(0xFF146151),
-          surface: const Color(0xFFF9FCFA),
+          seedColor: const Color(0xFF314AA2),
+          primary: const Color(0xFF314AA2),
+          surface: const Color(0xFFFFFFFF),
         ),
-        scaffoldBackgroundColor: const Color(0xFFEBF4F0),
+        scaffoldBackgroundColor: const Color(0xFFF1F4FC),
         useMaterial3: true,
       ),
       home: const MainDutyScreen(),
@@ -1048,7 +1049,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
         gradient: LinearGradient(
           colors: currentDuty.isHoliday
               ? [const Color(0xFFB91C1C), const Color(0xFF7F1D1D)] // Ruby hoàng gia
-              : [const Color(0xFF1D6758), const Color(0xFF193A43)],
+              : [const Color(0xFF405DAD), const Color(0xFF26345F)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -1453,7 +1454,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: const Color(0xFF12463B),
+        backgroundColor: const Color(0xFF202D55),
         foregroundColor: Colors.white,
         toolbarHeight: 62,
         leading: const Icon(Icons.calendar_today_rounded, size: 22),
@@ -1479,10 +1480,10 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 900;
+          final isWide = kIsWeb && constraints.maxWidth >= 820;
           final schedulePanel = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [memberFilters, schedule],
+            children: [if (!isWide) memberFilters, schedule],
           );
 
           return SingleChildScrollView(
@@ -1497,14 +1498,63 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
                       ? Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SizedBox(width: 350, child: currentShiftCard),
+                            SizedBox(
+                              width: constraints.maxWidth < 1000 ? 280 : 350,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  currentShiftCard,
+                                  const SizedBox(height: 18),
+                                  Card(
+                                    margin: EdgeInsets.zero,
+                                    color: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                      side: const BorderSide(color: Color(0xFFD9E1F3)),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          const Padding(
+                                            padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
+                                            child: Text(
+                                              "Lọc theo thành viên",
+                                              style: TextStyle(fontWeight: FontWeight.w800),
+                                            ),
+                                          ),
+                                          ListTile(
+                                            leading: const Icon(Icons.groups_outlined),
+                                            title: const Text("Tất cả"),
+                                            selected: _filterMember == "ALL",
+                                            onTap: () => setState(() => _filterMember = "ALL"),
+                                          ),
+                                          for (final member in baseMembers)
+                                            ListTile(
+                                              leading: CircleAvatar(
+                                                radius: 7,
+                                                backgroundColor: member.themeColor,
+                                              ),
+                                              title: Text(member.name),
+                                              selected: _filterMember == member.shortName,
+                                              onTap: () => setState(() => _filterMember = member.shortName),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                             const SizedBox(width: 28),
                             Expanded(
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF9FCFA),
+                                  color: const Color(0xFFFFFFFF),
                                   borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(color: const Color(0xFFCEDFD8)),
+                                  border: Border.all(color: const Color(0xFFD9E1F3)),
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.all(20),
