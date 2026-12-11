@@ -1,8 +1,15 @@
 import 'dart:convert';
 import 'dart:math';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
+const _pageBackground = kIsWeb ? Color(0xFFF6F2EB) : Color(0xFFF1F4FC);
+const _headerColor = kIsWeb ? Color(0xFF302723) : Color(0xFF202D55);
+const _accentColor = kIsWeb ? Color(0xFF9C472D) : Color(0xFF314AA2);
+const _heroStart = kIsWeb ? Color(0xFFA45336) : Color(0xFF405DAD);
+const _heroEnd = kIsWeb ? Color(0xFF60352D) : Color(0xFF26345F);
+const _panelBorder = kIsWeb ? Color(0xFFE7DBCC) : Color(0xFFD9E1F3);
 
 void main() {
   runApp(const NoiDayApp());
@@ -150,11 +157,11 @@ class NoiDayApp extends StatelessWidget {
       title: 'NỔI DẬY',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF314AA2),
-          primary: const Color(0xFF314AA2),
+          seedColor: _accentColor,
+          primary: _accentColor,
           surface: const Color(0xFFFFFFFF),
         ),
-        scaffoldBackgroundColor: const Color(0xFFF1F4FC),
+        scaffoldBackgroundColor: _pageBackground,
         useMaterial3: true,
       ),
       home: const MainDutyScreen(),
@@ -1049,7 +1056,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
         gradient: LinearGradient(
           colors: currentDuty.isHoliday
               ? [const Color(0xFFB91C1C), const Color(0xFF7F1D1D)] // Ruby hoàng gia
-              : [const Color(0xFF405DAD), const Color(0xFF26345F)],
+              : [_heroStart, _heroEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -1203,249 +1210,252 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
       ),
     );
 
-    final schedule = Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    Widget monthHeading(String monthGroup) => Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 8),
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                _filterMember == "ALL" ? "LỊCH TRỰC SẮP TỚI" : "LỊCH CỦA ${_filterMember.toUpperCase()}",
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF475569), letterSpacing: 0.6),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(10)),
-                child: Text(
-                  "${displayedShifts.length} ngày",
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF475569), fontWeight: FontWeight.w800),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFCBD5E1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              monthGroup.toUpperCase(),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF334155)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Expanded(child: Divider(color: Color(0xFFCBD5E1), thickness: 1)),
+        ],
+      ),
+    );
+
+    Widget shiftCard(BuildContext context, int idx) {
+    final item = displayedShifts[idx];
+    final Member m = item["member"];
+    final String timeline = item["timelineText"];
+    final String dateStr = item["dateStr"];
+    final DateTime targetSat = item["date"];
+    final bool isHoliday = item["isHoliday"];
+    final String? holidayName = item["holidayName"];
+    final bool isSwapped = item["isSwapped"];
+    final String? originalName = item["originalName"];
+    final String? swapStatus = item["swapStatus"];
+    final bool isRequester = item["isRequester"] ?? false;
+      return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: swapStatus == "PENDING" ? const Color(0xFFFDBA74) : const Color(0xFFE2E8F0),
+          width: swapStatus == "PENDING" ? 1.5 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF0F172A).withOpacity(0.03), blurRadius: 8, offset: const Offset(0, 3)),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => YearRangeMemberDetailScreen(
+                  member: m,
+                  members: baseMembers,
+                  initialYear: _currentDate.year >= 2026 && _currentDate.year <= 2050 ? _currentDate.year : 2026,
+                  onSwapRequested: (d, p) => showTwoWaySwapDialog(context, d, p),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: displayedShifts.length,
-            itemBuilder: (context, idx) {
-              final item = displayedShifts[idx];
-              final Member m = item["member"];
-              final String timeline = item["timelineText"];
-              final String dateStr = item["dateStr"];
-              final DateTime targetSat = item["date"];
-              final bool isHoliday = item["isHoliday"];
-              final String? holidayName = item["holidayName"];
-              final bool isSwapped = item["isSwapped"];
-              final String? originalName = item["originalName"];
-              final String monthGroup = item["monthGroup"];
-              final String? swapStatus = item["swapStatus"];
-              final bool isRequester = item["isRequester"] ?? false;
-
-              bool showMonthHeader = false;
-              if (idx == 0 || displayedShifts[idx - 1]["monthGroup"] != monthGroup) {
-                showMonthHeader = true;
-              }
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ).then((_) => _initData());
+          },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: IntrinsicHeight(
+              child: Row(
                 children: [
-                  if (showMonthHeader)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16, bottom: 8),
-                      child: Row(
+                  Container(
+                    width: 5,
+                    color: isHoliday ? const Color(0xFFDC2626) : (swapStatus == "PENDING" ? const Color(0xFFF97316) : m.themeColor),
+                  ),
+                  const SizedBox(width: 14),
+                  CircleAvatar(
+                    backgroundColor: m.themeColor.withOpacity(0.12),
+                    foregroundColor: m.themeColor,
+                    radius: 20,
+                    child: Text(
+                      m.shortName[0],
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFCBD5E1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              monthGroup.toUpperCase(),
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF334155)),
-                            ),
+                          Row(
+                            children: [
+                              Text(
+                                m.name,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: Color(0xFF1E293B)),
+                              ),
+                              if (isSwapped) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: swapStatus == "PENDING" ? const Color(0xFFFEF3C7) : const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: swapStatus == "PENDING" ? const Color(0xFFFCD34D) : const Color(0xFFCBD5E1),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    swapStatus == "PENDING" ? "CHỜ DUYỆT" : "ĐÃ ĐỔI",
+                                    style: TextStyle(
+                                      color: swapStatus == "PENDING" ? const Color(0xFFB45309) : const Color(0xFF475569),
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          const Expanded(child: Divider(color: Color(0xFFCBD5E1), thickness: 1)),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
+                                child: Text(
+                                  timeline,
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                dateStr,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                              ),
+                            ],
+                          ),
+                          if (isHoliday)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text("Miễn trực: $holidayName", style: const TextStyle(color: Color(0xFFDC2626), fontSize: 11, fontWeight: FontWeight.bold)),
+                            )
+                          else if (isSwapped && swapStatus == "PENDING")
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                isRequester
+                                    ? "Đã gửi đề nghị đổi cho $originalName"
+                                    : "$originalName đề nghị đổi ca với bạn",
+                                style: const TextStyle(color: Color(0xFFC2410C), fontSize: 11, fontWeight: FontWeight.bold),
+                              ),
+                            )
+                          else if (isSwapped)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text("Đổi thay cho $originalName", style: const TextStyle(color: Color(0xFF475569), fontSize: 11, fontWeight: FontWeight.w600)),
+                            ),
                         ],
                       ),
                     ),
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: swapStatus == "PENDING" ? const Color(0xFFFDBA74) : const Color(0xFFE2E8F0),
-                        width: swapStatus == "PENDING" ? 1.5 : 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(color: const Color(0xFF0F172A).withOpacity(0.03), blurRadius: 8, offset: const Offset(0, 3)),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => YearRangeMemberDetailScreen(
-                                member: m,
-                                members: baseMembers,
-                                initialYear: _currentDate.year >= 2026 && _currentDate.year <= 2050 ? _currentDate.year : 2026,
-                                onSwapRequested: (d, p) => showTwoWaySwapDialog(context, d, p),
-                              ),
-                            ),
-                          ).then((_) => _initData());
-                        },
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: IntrinsicHeight(
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 5,
-                                  color: isHoliday ? const Color(0xFFDC2626) : (swapStatus == "PENDING" ? const Color(0xFFF97316) : m.themeColor),
-                                ),
-                                const SizedBox(width: 14),
-                                CircleAvatar(
-                                  backgroundColor: m.themeColor.withOpacity(0.12),
-                                  foregroundColor: m.themeColor,
-                                  radius: 20,
-                                  child: Text(
-                                    m.shortName[0],
-                                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Text(
-                                              m.name,
-                                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: Color(0xFF1E293B)),
-                                            ),
-                                            if (isSwapped) ...[
-                                              const SizedBox(width: 6),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: swapStatus == "PENDING" ? const Color(0xFFFEF3C7) : const Color(0xFFF1F5F9),
-                                                  borderRadius: BorderRadius.circular(6),
-                                                  border: Border.all(
-                                                    color: swapStatus == "PENDING" ? const Color(0xFFFCD34D) : const Color(0xFFCBD5E1),
-                                                  ),
-                                                ),
-                                                child: Text(
-                                                  swapStatus == "PENDING" ? "CHỜ DUYỆT" : "ĐÃ ĐỔI",
-                                                  style: TextStyle(
-                                                    color: swapStatus == "PENDING" ? const Color(0xFFB45309) : const Color(0xFF475569),
-                                                    fontSize: 9.5,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Row(
-                                          children: [
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                              decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
-                                              child: Text(
-                                                timeline,
-                                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              dateStr,
-                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
-                                            ),
-                                          ],
-                                        ),
-                                        if (isHoliday)
-                                          Padding(
-                                            padding: const EdgeInsets.only(top: 4),
-                                            child: Text("Miễn trực: $holidayName", style: const TextStyle(color: Color(0xFFDC2626), fontSize: 11, fontWeight: FontWeight.bold)),
-                                          )
-                                        else if (isSwapped && swapStatus == "PENDING")
-                                          Padding(
-                                            padding: const EdgeInsets.only(top: 4),
-                                            child: Text(
-                                              isRequester
-                                                  ? "Đã gửi đề nghị đổi cho $originalName"
-                                                  : "$originalName đề nghị đổi ca với bạn",
-                                              style: const TextStyle(color: Color(0xFFC2410C), fontSize: 11, fontWeight: FontWeight.bold),
-                                            ),
-                                          )
-                                        else if (isSwapped)
-                                          Padding(
-                                            padding: const EdgeInsets.only(top: 4),
-                                            child: Text("Đổi thay cho $originalName", style: const TextStyle(color: Color(0xFF475569), fontSize: 11, fontWeight: FontWeight.w600)),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                // NÚT ĐỒNG Ý
-                                if (isSwapped && swapStatus == "PENDING" && !isRequester)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 8.0),
-                                    child: ElevatedButton(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFFF97316),
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                      ),
-                                      onPressed: () => _confirmAcceptSwap(targetSat, originalName ?? "", m.name),
-                                      child: const Text("Đồng ý", style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                                    ),
-                                  ),
-                                // Nút Hủy đổi ca
-                                if (isSwapped)
-                                  IconButton(
-                                    icon: const Icon(Icons.undo_rounded, size: 20, color: Color(0xFFEF4444)),
-                                    tooltip: "Hủy ca này (nhập pass của ${m.shortName})",
-                                    onPressed: () => _confirmCancelSwap(targetSat, m.name),
-                                  ),
-                                // Nút Đổi ca
-                                if (!isHoliday && !isSwapped)
-                                  IconButton(
-                                    icon: const Icon(Icons.swap_horiz_rounded, size: 22, color: Color(0xFF0F766E)),
-                                    tooltip: "Đổi ca này",
-                                    onPressed: () => showTwoWaySwapDialog(context, targetSat, m.name),
-                                  )
-                                else if (isHoliday)
-                                  const Padding(
-                                    padding: EdgeInsets.only(right: 14),
-                                    child: Icon(Icons.beach_access_rounded, size: 18, color: Color(0xFFDC2626)),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                   ),
+                  // NÚT ĐỒNG Ý
+                  if (isSwapped && swapStatus == "PENDING" && !isRequester)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8.0),
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFF97316),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () => _confirmAcceptSwap(targetSat, originalName ?? "", m.name),
+                        child: const Text("Đồng ý", style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  // Nút Hủy đổi ca
+                  if (isSwapped)
+                    IconButton(
+                      icon: const Icon(Icons.undo_rounded, size: 20, color: Color(0xFFEF4444)),
+                      tooltip: "Hủy ca này (nhập pass của ${m.shortName})",
+                      onPressed: () => _confirmCancelSwap(targetSat, m.name),
+                    ),
+                  // Nút Đổi ca
+                  if (!isHoliday && !isSwapped)
+                    IconButton(
+                      icon: const Icon(Icons.swap_horiz_rounded, size: 22, color: Color(0xFF0F766E)),
+                      tooltip: "Đổi ca này",
+                      onPressed: () => showTwoWaySwapDialog(context, targetSat, m.name),
+                    )
+                  else if (isHoliday)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 14),
+                      child: Icon(Icons.beach_access_rounded, size: 18, color: Color(0xFFDC2626)),
+                    ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
+        ),
+      ),
+    );
+    }
+
+    final months = <String, List<int>>{};
+    for (var index = 0; index < displayedShifts.length; index++) {
+      final month = displayedShifts[index]["monthGroup"] as String;
+      months.putIfAbsent(month, () => []).add(index);
+    }
+
+    Widget schedule(bool desktop) => Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _filterMember == "ALL"
+                      ? "LỊCH TRỰC SẮP TỚI"
+                      : "LỊCH CỦA ${_filterMember.toUpperCase()}",
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                ),
+              ),
+              Text("${displayedShifts.length} ngày"),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final month in months.entries) ...[
+            monthHeading(month.key),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 12.0;
+                final columns = desktop && constraints.maxWidth >= 610 ? 2 : 1;
+                final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: gap,
+                  children: [
+                    for (final index in month.value)
+                      SizedBox(width: width, child: shiftCard(context, index)),
+                  ],
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -1454,7 +1464,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: const Color(0xFF202D55),
+        backgroundColor: _headerColor,
         foregroundColor: Colors.white,
         toolbarHeight: 62,
         leading: const Icon(Icons.calendar_today_rounded, size: 22),
@@ -1480,26 +1490,28 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final isWide = kIsWeb && constraints.maxWidth >= 820;
+          final onMobilePlatform = defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS;
+          final isWide = kIsWeb && !onMobilePlatform && constraints.maxWidth >= 680;
           final schedulePanel = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [if (!isWide) memberFilters, schedule],
+            children: [if (!isWide) memberFilters, schedule(isWide)],
           );
 
           return SingleChildScrollView(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1240),
+                constraints: const BoxConstraints(maxWidth: 1440),
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                    isWide ? 36 : 14, isWide ? 36 : 14, isWide ? 36 : 14, 14,
+                    isWide ? 22 : 14, isWide ? 22 : 14, isWide ? 22 : 14, 14,
                   ),
                   child: isWide
                       ? Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             SizedBox(
-                              width: constraints.maxWidth < 1000 ? 280 : 350,
+                              width: constraints.maxWidth < 950 ? 238 : 330,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -1554,7 +1566,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFFFFFFF),
                                   borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(color: const Color(0xFFD9E1F3)),
+                                  border: Border.all(color: _panelBorder),
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.all(20),
@@ -1583,7 +1595,7 @@ class _MainDutyScreenState extends State<MainDutyScreen> {
 
   Widget _buildFilterChip(String label, String value, {Color? color}) {
     final bool isSelected = _filterMember == value;
-    final chipColor = color ?? const Color(0xFF0F766E);
+    final chipColor = color ?? (kIsWeb ? _accentColor : const Color(0xFF0F766E));
 
     return InkWell(
       borderRadius: BorderRadius.circular(20),
